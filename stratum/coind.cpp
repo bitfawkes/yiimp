@@ -247,17 +247,23 @@ void coind_init(YAAMP_COIND *coind)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-//void coind_signal(YAAMP_COIND *coind)
-//{
-//	debuglog("coind_signal %s\n", coind->symbol);
-//	CommonLock(&coind->mutex);
-//	pthread_cond_signal(&coind->cond);
-//	CommonUnlock(&coind->mutex);
-//}
+void coind_signal(YAAMP_COIND *coind)
+{
+	debuglog("coind_signal %s\n", coind->symbol);
+	CommonLock(&coind->mutex);
+	pthread_cond_signal(&coind->cond);
+	CommonUnlock(&coind->mutex);
+}
 
 void coind_terminate(YAAMP_COIND *coind)
 {
 	debuglog("disconnecting from coind %s\n", coind->symbol);
+
+	if (coind->thread) {
+		pthread_cond_signal(&coind->cond);
+		CommonUnlock(&coind->mutex);
+		pthread_join(coind->thread, NULL);
+	}
 
 	rpc_close(&coind->rpc);
 #ifdef HAVE_CURL
@@ -266,32 +272,37 @@ void coind_terminate(YAAMP_COIND *coind)
 
 	pthread_mutex_unlock(&coind->mutex);
 	pthread_mutex_destroy(&coind->mutex);
-//	pthread_cond_destroy(&coind->cond);
+	pthread_cond_destroy(&coind->cond);
 
 	object_delete(coind);
-
-//	pthread_exit(NULL);
 }
 
-//void *coind_thread(void *p)
-//{
-//	YAAMP_COIND *coind = (YAAMP_COIND *)p;
-//	debuglog("connecting to coind %s\n", coind->symbol);
+void *coind_thread(void *p)
+{
+	YAAMP_COIND *coind = (YAAMP_COIND *)p;
+	debuglog("connecting to coind %s\n", coind->symbol);
 
-//	bool b = rpc_connect(&coind->rpc);
-//	if(!b) coind_terminate(coind);
+	bool b = rpc_connect(&coind->rpc);
+	if(!b) {
+		coind_terminate(coind);
+		return NULL;
+	}
 
-//	coind_init(coind);
+	coind_init(coind);
 
-//	CommonLock(&coind->mutex);
-//	while(!coind->deleted)
-//	{
-//		job_create_last(coind, true);
-//		pthread_cond_wait(&coind->cond, &coind->mutex);
-//	}
+	CommonLock(&coind->mutex);
+	while(!coind->deleted)
+	{
+		coind_create_job(coind, true);
+		struct timespec ts;
+		clock_gettime(CLOCK_REALTIME, &ts);
+		ts.tv_sec += 15;
+		pthread_cond_timedwait(&coind->cond, &coind->mutex, &ts);
+	}
 
-//	coind_terminate(coind);
-//}
+	coind_terminate(coind);
+	return NULL;
+}
 
 
 

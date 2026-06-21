@@ -204,7 +204,7 @@ void db_update_coinds(YAAMP_DB *db)
 	////////////////////////////////////////////////////////////////////////////////////////
 
 	db_query(db, "SELECT id, name, rpchost, rpcport, rpcuser, rpcpasswd, rpcencoding, master_wallet, reward, price, "
-		"hassubmitblock, txmessage, enable, auto_ready, algo, pool_ttf, charity_address, charity_amount, charity_percent, "
+		"hassubmitblock, has_createauxblock, txmessage, enable, auto_ready, algo, pool_ttf, charity_address, charity_amount, charity_percent, "
 		"reward_mul, symbol, auxpow, actual_ttf, network_ttf, usememorypool, hasmasternodes, algo, symbol2, "
 		"rpccurl, rpcssl, rpccert, account, multialgos, max_miners, max_shares, usesegwit, "
 		"auto_exchange, enable_rpcdebug, personalization, powlimit_bits, block_time, usemweb "
@@ -221,7 +221,7 @@ void db_update_coinds(YAAMP_DB *db)
 		YAAMP_COIND *coind = (YAAMP_COIND *)object_find(&g_list_coind, atoi(row[0]));
 		if(!coind)
 		{
-			   if (!strlen(g_stratum_coin_include) || (strlen(g_stratum_coin_include) && strstr(g_stratum_coin_include, row[20])))
+			   if (!strlen(g_stratum_coin_include) || (strlen(g_stratum_coin_include) && strstr(g_stratum_coin_include, row[21])))
 		   {
 			coind = new YAAMP_COIND;
 			memset(coind, 0, sizeof(YAAMP_COIND));
@@ -239,7 +239,7 @@ void db_update_coinds(YAAMP_DB *db)
 			coind->newcoind = false;
 
 		strcpy(coind->name, row[1]);
-		strcpy(coind->symbol, row[20]);
+		strcpy(coind->symbol, row[21]);
 		// optional coin filters
 		if(coind->newcoind) {
 			bool ignore = false;
@@ -255,6 +255,7 @@ void db_update_coinds(YAAMP_DB *db)
 		if(row[6]) strcpy(coind->rpcencoding, row[6]);
 		if(row[6]) coind->pos = strcasecmp(row[6], "POS")? false: true;
 		if(row[10]) coind->hassubmitblock = atoi(row[10]);
+		if(row[11]) coind->has_createauxblock = atoi(row[11]);
 
 		coind->rpc.ssl = 0;
 		// deprecated method to set ssl and cert (before db specific fields)
@@ -292,52 +293,52 @@ void db_update_coinds(YAAMP_DB *db)
 
 		if(row[8]) coind->reward = atof(row[8]);
 		if(row[9]) coind->price = atof(row[9]);
-		if(row[11]) coind->txmessage = atoi(row[11]);
-		if(row[12]) coind->enable = atoi(row[12]);
-		if(row[13]) coind->auto_ready = atoi(row[13]);
-		if(row[15]) coind->pool_ttf = atoi(row[15]);
+		if(row[12]) coind->txmessage = atoi(row[12]);
+		if(row[13]) coind->enable = atoi(row[13]);
+		if(row[14]) coind->auto_ready = atoi(row[14]);
+		if(row[16]) coind->pool_ttf = atoi(row[16]);
 
-		if(row[16]) strcpy(coind->charity_address, row[16]);
-		if(row[17]) coind->charity_amount = atof(row[17]);
-		if(row[18]) coind->charity_percent = atof(row[18]);
-		if(row[19]) coind->reward_mul = atof(row[19]);
+		if(row[17]) strcpy(coind->charity_address, row[17]);
+		if(row[18]) coind->charity_amount = atof(row[18]);
+		if(row[19]) coind->charity_percent = atof(row[19]);
+		if(row[20]) coind->reward_mul = atof(row[20]);
 
-		if(row[21]) coind->isaux = atoi(row[21]);
+		if(row[22]) coind->isaux = atoi(row[22]);
 
-		if(row[22] && row[23]) coind->actual_ttf = min(atoi(row[22]), atoi(row[23]));
-		else if(row[22]) coind->actual_ttf = atoi(row[22]);
+		if(row[23] && row[24]) coind->actual_ttf = min(atoi(row[23]), atoi(row[24]));
+		else if(row[23]) coind->actual_ttf = atoi(row[23]);
 		coind->actual_ttf = min(coind->actual_ttf, 120);
 		coind->actual_ttf = max(coind->actual_ttf, 20);
 
-		if(row[24]) coind->usememorypool = atoi(row[24]);
-		if(row[25]) coind->hasmasternodes = atoi(row[25]);
+		if(row[25]) coind->usememorypool = atoi(row[25]);
+		if(row[26]) coind->hasmasternodes = atoi(row[26]);
 
-		if(row[26]) strcpy(coind->algo, row[26]);
-		if(row[27]) strcpy(coind->symbol2, row[27]); // if pool + aux, prevent double submit
+		if(row[27]) strcpy(coind->algo, row[27]);
+		if(row[28]) strcpy(coind->symbol2, row[28]); // if pool + aux, prevent double submit
 
-		if(row[28]) coind->rpc.curl = atoi(row[28]) != 0;
-		if(row[29]) coind->rpc.ssl = atoi(row[29]) != 0;
-		if(row[30]) strcpy(coind->rpc.cert, row[30]);
+		if(row[29]) coind->rpc.curl = atoi(row[29]) != 0;
+		if(row[30]) coind->rpc.ssl = atoi(row[30]) != 0;
+		if(row[31]) strcpy(coind->rpc.cert, row[31]);
 
-		if(row[31]) strcpy(coind->account, row[31]);
-		if(row[32]) coind->multialgos = atoi(row[32]);
-		if(row[33] && atoi(row[33]) > 0) g_stratum_max_cons = atoi(row[33]);
-		if(row[34] && atol(row[34]) > 0) g_max_shares = atol(row[34]);
-		if(row[35]) coind->usesegwit = atoi(row[35]) > 0;
+		if(row[32]) strcpy(coind->account, row[32]);
+		if(row[33]) coind->multialgos = atoi(row[33]);
+		if(row[34] && atoi(row[34]) > 0) g_stratum_max_cons = atoi(row[34]);
+		if(row[35] && atol(row[35]) > 0) g_max_shares = atol(row[35]);
+		if(row[36]) coind->usesegwit = atoi(row[36]) > 0;
 
-		if(row[36]) coind->auto_exchange = atoi(row[36]) > 0;
-		if(row[37]) coind->rpcdebug = atoi(row[37]) > 0;
+		if(row[37]) coind->auto_exchange = atoi(row[37]) > 0;
+		if(row[38]) coind->rpcdebug = atoi(row[38]) > 0;
 
-		if(row[38]) strcpy(coind->personalization, row[38]);
+		if(row[39]) strcpy(coind->personalization, row[39]);
 
 		// use powlimit from coin, if not set - algo, defaults to 32
-		if(row[39]) coind->powlimit_bits = atoi(row[39]);
+		if(row[40]) coind->powlimit_bits = atoi(row[40]);
 		if (!coind->powlimit_bits) coind->powlimit_bits = g_current_algo->powlimit_bits;
 		if (!coind->powlimit_bits) coind->powlimit_bits = 32;
 
-		if(row[40]) coind->blocktime = atoi(row[40]);
+		if(row[41]) coind->blocktime = atoi(row[41]);
 		
-		if(row[41]) coind->usemweb = atoi(row[41]) > 0;		
+		if(row[42]) coind->usemweb = atoi(row[42]) > 0;		
 
 		if(coind->usesegwit) g_stratum_segwit = true;
 		

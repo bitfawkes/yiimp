@@ -40,7 +40,10 @@ public:
 
 	bool pos;
 	bool hassubmitblock;
+	bool has_createauxblock;
 	bool txmessage;
+	pthread_cond_t cond;
+	pthread_t thread;
 
 	char charity_address[1024];
 	double charity_amount;

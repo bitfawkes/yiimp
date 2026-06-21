@@ -6,14 +6,16 @@ void coind_getauxblock(YAAMP_COIND *coind)
 	if(!coind->isaux) return;
 
 	json_value *json = NULL;
-	if((strcmp(coind->symbol, "XMY") == 0) ||
+	if(coind->has_createauxblock ||
+	   (strcmp(coind->symbol, "XMY") == 0) ||
 	   (strcmp(coind->symbol2, "XMY") == 0) ||
        (strcmp(coind->symbol, "QBC") == 0) ||
        (strcmp(coind->symbol2, "QBC") == 0) ||
        (strcmp(coind->symbol, "EAC") == 0) ||
 	   (strcmp(coind->symbol, "LCN") == 0)) {
 		static char wallet_address[1028];
-		if (coind->wallet) sprintf(wallet_address, "[\"%s\"]", coind->wallet);
+		if (coind->wallet && coind->wallet[0]) sprintf(wallet_address, "[\"%s\"]", coind->wallet);
+		else strcpy(wallet_address, "[]");
 
 		json = rpc_call(&coind->rpc, "createauxblock", wallet_address, coind);
 		if(!json)
@@ -273,13 +275,10 @@ YAAMP_JOB_TEMPLATE *coind_create_template(YAAMP_COIND *coind)
 
 	if(!strcmp(coind->symbol, "PPC")) strcpy(params, "[]");
 	else if(g_stratum_segwit) strcpy(params, "[{\"rules\":[\"segwit\"]}]");
-       
-	coind->usemweb |= g_stratum_mweb;
 
        if(coind->usemweb) 
        {
        strcpy(params, "[{\"rules\":[\"segwit\",\"mweb\"]}]");
-       debuglog("%s mweb enabled\n", coind->symbol);
        } 
 
 
